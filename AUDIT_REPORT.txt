@@ -1,0 +1,47 @@
+TANU AI PROJECT AUDIT — MR TK
+================================
+
+Input archive: TANU-AI-Project.zip
+Detected project: Native Android / Kotlin / Jetpack Compose
+Detected Gradle projects: one Android application module (:app)
+
+Detected compatibility:
+- JDK target: 17
+- Gradle configured by CI: 8.9
+- Android Gradle Plugin: 8.7.3
+- Kotlin Android / Compose plugin: 2.0.21
+- compileSdk: 35; targetSdk: 35; minSdk: 26
+- applicationId / namespace: com.tanu.ai
+- versionCode / versionName: 1 / 1.0
+
+Issues found:
+1. gradlew and gradlew.bat were custom bootstrap scripts, not complete Gradle Wrapper launchers.
+2. gradle-wrapper.jar was absent.
+3. Existing GitHub workflow built only the Debug APK, only on main, and used a fixed app/build output path.
+4. No CI release signing configuration existed.
+5. English README and a detailed build/signing guide were absent.
+
+Changes:
+- Added .github/workflows/android-build.yml (main/master push + manual dispatch).
+- Added scripts/ci-build-apks.sh for Gradle project/task discovery and APK existence checks.
+- Updated app/build.gradle.kts for temporary CI release signing (V1/V2/V3) while preserving package/version/dependencies.
+- Added .gitignore, README.md, updated README_BN.md.
+- Replaced the misleading wrapper launchers with explicit Gradle-installed bootstrap scripts.
+- Kept original app source files and manifest unchanged.
+
+Signing:
+- Debug: Android debug signing.
+- CI Release: throwaway runner-only keystore, alias mr-tk-auto-build, subject CN=Mr TK.
+- No keystore/password is stored in this ZIP or repository.
+- CI key is not a permanent personal release key.
+
+Validation:
+- ZIP extraction/listing: passed.
+- AndroidManifest XML parse: passed.
+- CI shell script syntax (bash -n): passed.
+- Workflow YAML syntax parse: passed (YAML 1.1 parser treats the key 'on' as boolean; GitHub Actions uses its own workflow parser).
+- Gradle configuration / Kotlin compile / APK generation: NOT TESTED. Gradle and Android SDK build execution were unavailable in the audit environment.
+
+Not implemented in this repair:
+- Room persistence, encrypted API-key storage, streaming chat, complete live voice chat, Android action execution.
+- A complete binary Gradle Wrapper (wrapper JAR unavailable in the source and could not be safely generated here).

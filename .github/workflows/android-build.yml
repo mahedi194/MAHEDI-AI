@@ -1,0 +1,75 @@
+name: Android APK Build
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle and cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Verify Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f settings.gradle.kts -o -f settings.gradle
+          test -f build.gradle.kts -o -f build.gradle
+          gradle --version
+
+      - name: Create temporary CI release keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tanu-signing"
+          STORE="$RUNNER_TEMP/tanu-signing/mr-tk-ci-temporary.jks"
+          STORE_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -noprompt \
+            -keystore "$STORE" \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            -alias "mr-tk-auto-build" \
+            -keyalg RSA -keysize 3072 -validity 3650 \
+            -dname "CN=Mr TK, OU=CI Build, O=Mr TK, L=Dhaka, ST=Dhaka, C=BD"
+          {
+            echo "TANU_CI_KEYSTORE=$STORE"
+            echo "TANU_CI_STORE_PASSWORD=$STORE_PASS"
+            echo "TANU_CI_KEY_ALIAS=mr-tk-auto-build"
+            echo "TANU_CI_KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Discover and build available APK variants
+        shell: bash
+        run: bash scripts/ci-build-apks.sh
+
+      - name: Upload all generated APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apks-${{ github.run_number }}
+          path: |
+            **/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
