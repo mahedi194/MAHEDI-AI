@@ -60,3 +60,11 @@ The API model IDs are configurable in the app. Availability depends on the provi
 ## Validation status
 
 The ZIP structure, Gradle configuration relationships, workflow content and source preservation were inspected. This execution environment did not have Gradle installed and could not run an Android SDK build; therefore the APK build and Kotlin compilation have **not** been independently verified here. GitHub Actions is the intended build validation environment.
+
+
+## Troubleshooting: `Failed to find package 'tools'`
+
+The workflow explicitly installs `platform-tools`, `platforms;android-35`, and
+`build-tools;35.0.0`. It avoids the obsolete SDK `tools` package that caused
+`setup-android` to fail in older workflow configuration. Push this updated
+project and rerun the GitHub Actions workflow.

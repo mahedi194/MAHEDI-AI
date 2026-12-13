@@ -45,3 +45,18 @@ Validation:
 Not implemented in this repair:
 - Room persistence, encrypted API-key storage, streaming chat, complete live voice chat, Android action execution.
 - A complete binary Gradle Wrapper (wrapper JAR unavailable in the source and could not be safely generated here).
+
+
+FOLLOW-UP FIX (2026-12-13)
+-------------------------
+GitHub Actions failure observed in screenshot: android-actions/setup-android@v3
+invoked sdkmanager for the obsolete package "tools"; current SDK repositories
+no longer provide that package, so SDK setup exited with code 1.
+
+Fix applied: the workflow now explicitly requests only platform-tools,
+platforms;android-35, and build-tools;35.0.0. It does not request the removed
+"tools" package. This matches app/build.gradle.kts compileSdk 35.
+
+Validation: workflow contents and requested SDK package names inspected. The
+workflow has not been executed on GitHub after this change, so a successful APK
+build is NOT claimed.

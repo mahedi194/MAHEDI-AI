@@ -64,3 +64,12 @@ CI environment ছাড়া local Release build unsigned হতে পারে,
 ## Validation রিপোর্ট
 
 ZIP-এর ফাইল কাঠামো, Gradle configuration, workflow এবং source preservation পরীক্ষা করা হয়েছে। এই execution environment-এ Gradle/Android SDK build চালানোর ব্যবস্থা ছিল না। তাই এখানে Kotlin compilation বা APK build বাস্তবে চালিয়ে যাচাই করা হয়নি। GitHub Actions-এ প্রথম build-ই হবে প্রকৃত build validation।
+
+
+## SDK Setup Error: `Failed to find package 'tools'`
+
+যদি GitHub Actions-এর `Set up Android SDK` ধাপে `Failed to find package 'tools'`
+দেখায়, এই ZIP-এর আপডেটেড workflow ব্যবহার করো। পুরোনো `tools` SDK package আর
+বর্তমান repository-তে নেই। Workflow এখন `platform-tools`, `platforms;android-35`
+এবং `build-tools;35.0.0` ইনস্টল করে। GitHub-এ আপডেটেড ফাইলগুলো push করার পর
+Actions আবার চালাও।
