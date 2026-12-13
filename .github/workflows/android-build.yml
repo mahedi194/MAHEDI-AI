@@ -8,13 +8,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Android APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout source
+      - name: Checkout project
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -22,76 +26,55 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      - name: Set up Android SDK command-line tools
-        uses: android-actions/setup-android@v4
-        with:
-          # Install no extra packages through this action's space-delimited
-          # input. SDK packages are installed explicitly in the next step.
-          packages: ''
-          accept-android-sdk-licenses: 'true'
-          log-accepted-android-sdk-licenses: 'false'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install required Android SDK packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "Android SDK root: ${ANDROID_HOME:-${ANDROID_SDK_ROOT:-not-set}}"
-          command -v sdkmanager
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-          sdkmanager --list_installed
-
-      - name: Set up Gradle and cache
+      - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Verify Android project
+      - name: Create temporary Mr TK CI signing key
         shell: bash
         run: |
           set -euo pipefail
-          test -f settings.gradle.kts -o -f settings.gradle
-          test -f build.gradle.kts -o -f build.gradle
-          gradle --version
-
-      - name: Create temporary CI release keystore
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/tanu-signing"
-          STORE="$RUNNER_TEMP/tanu-signing/mr-tk-ci-temporary.jks"
-          # Use an explicitly typed JKS keystore. Android Gradle Plugin reads
-          # this as JKS; matching passwords avoid provider-specific key recovery issues.
-          STORE_PASS="$(openssl rand -hex 24)"
-          KEY_PASS="$STORE_PASS"
-          keytool -genkeypair -noprompt \
-            -storetype JKS \
-            -keystore "$STORE" \
-            -storepass "$STORE_PASS" \
-            -keypass "$KEY_PASS" \
+          STORE_PASSWORD="$(openssl rand -hex 24)"
+          KEY_PASSWORD="$STORE_PASSWORD"
+          echo "::add-mask::$STORE_PASSWORD"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/mr-tk-ci-build.jks" \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
             -alias "mr-tk-auto-build" \
-            -keyalg RSA -keysize 3072 -validity 3650 \
+            -keyalg RSA -keysize 2048 -validity 3650 \
             -dname "CN=Mr TK, OU=CI Build, O=Mr TK, L=Dhaka, ST=Dhaka, C=BD"
-          keytool -list -v -storetype JKS -keystore "$STORE" -storepass "$STORE_PASS" -alias "mr-tk-auto-build" >/dev/null
           {
-            echo "TANU_CI_KEYSTORE=$STORE"
-            echo "TANU_CI_STORE_PASSWORD=$STORE_PASS"
-            echo "TANU_CI_KEY_ALIAS=mr-tk-auto-build"
-            echo "TANU_CI_KEY_PASSWORD=$KEY_PASS"
+            echo "CI_KEYSTORE_PATH=$RUNNER_TEMP/mr-tk-ci-build.jks"
+            echo "CI_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "CI_KEY_ALIAS=mr-tk-auto-build"
+            echo "CI_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
-      - name: Discover and build available APK variants
+      - name: Detect modules and build Debug and Release APKs
         shell: bash
-        run: bash scripts/ci-build-apks.sh
+        run: python3 ci/build_android.py
 
-      - name: Upload all generated APKs
+      - name: Upload Debug APKs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-apks-${{ github.run_number }}
-          path: |
-            **/build/outputs/apk/**/*.apk
-          if-no-files-found: error
+          name: APKFUSION-v1.0-debug-apks-${{ github.run_number }}
+          path: '**/build/outputs/apk/**/debug/*.apk'
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Release APKs (temporary CI signature)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: APKFUSION-v1.0-release-apks-CI-signed-${{ github.run_number }}
+          path: '**/build/outputs/apk/**/release/*.apk'
+          if-no-files-found: warn
           retention-days: 14

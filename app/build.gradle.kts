@@ -3,54 +3,44 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val ciKeystorePath = System.getenv("CI_KEYSTORE_PATH")
+val ciStorePassword = System.getenv("CI_STORE_PASSWORD")
+val ciKeyAlias = System.getenv("CI_KEY_ALIAS")
+val ciKeyPassword = System.getenv("CI_KEY_PASSWORD")
+val hasCiSigning = listOf(ciKeystorePath, ciStorePassword, ciKeyAlias, ciKeyPassword).all { !it.isNullOrBlank() }
 
 android {
-    namespace = "com.tanu.ai"
+    namespace = "com.apk.fusion"
     compileSdk = 35
-
     defaultConfig {
-        applicationId = "com.tanu.ai"
-        minSdk = 26
+        applicationId = "com.apk.fusion"
+        minSdk = 24
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
     }
-
     signingConfigs {
-        // CI creates a throwaway keystore at build time. No key or password is stored in Git.
-        val ciRelease by creating {
-            val storePath = System.getenv("TANU_CI_KEYSTORE")
-            val storePass = System.getenv("TANU_CI_STORE_PASSWORD")
-            val keyAliasValue = System.getenv("TANU_CI_KEY_ALIAS")
-            val keyPass = System.getenv("TANU_CI_KEY_PASSWORD")
-            if (!storePath.isNullOrBlank() && !storePass.isNullOrBlank() &&
-                !keyAliasValue.isNullOrBlank() && !keyPass.isNullOrBlank()
-            ) {
-                storeFile = file(storePath)
-                storeType = "JKS"
-                storePassword = storePass
-                keyAlias = keyAliasValue
-                keyPassword = keyPass
+        if (hasCiSigning) {
+            create("ci") {
+                storeFile = file(ciKeystorePath!!)
+                storePassword = ciStorePassword!!
+                keyAlias = ciKeyAlias!!
+                keyPassword = ciKeyPassword!!
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
             }
         }
     }
-
     buildTypes {
-        getByName("debug") {
-            // Standard Android debug signing is used for installable development APKs.
-        }
+        getByName("debug")
         getByName("release") {
-            // Uses the ephemeral CI key only when the workflow supplies it.
-            // Local builds without CI variables remain unsigned and can be signed later.
-            val ciKeyPresent = !System.getenv("TANU_CI_KEYSTORE").isNullOrBlank()
-            if (ciKeyPresent) signingConfig = signingConfigs.getByName("ciRelease")
+            if (hasCiSigning) {
+                signingConfig = signingConfigs.getByName("ci")
+            }
             isMinifyEnabled = false
         }
     }
-
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -58,7 +48,6 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
-
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
@@ -68,10 +57,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

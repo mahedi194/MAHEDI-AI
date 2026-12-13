@@ -1,16 +1,18 @@
-# Gradle / Android
+# Gradle
 .gradle/
+build/
 **/build/
-local.properties
+
+# Android Studio / IDE
 .idea/
 *.iml
+local.properties
+captures/
 .externalNativeBuild/
 .cxx/
 
-# Signing material and credentials
+# Signing keys and secrets
 *.jks
 *.keystore
-*.p12
-*.pem
 keystore.properties
 .env
