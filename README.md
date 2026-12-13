@@ -73,3 +73,6 @@ project and rerun the GitHub Actions workflow.
 ## Android SDK package installation
 
 The workflow initializes Android command-line tools first, then installs `platform-tools`, `platforms;android-35`, and `build-tools;35.0.0` in a separate Bash step using individually quoted `sdkmanager --install` arguments. This avoids passing a multiline package list through the action's space-delimited `packages` input and protects package IDs containing semicolons. A successful SDK setup does not itself prove that Kotlin compilation or APK generation succeeds; those are validated by the later Gradle steps.
+
+
+CI signing note: temporary release keystore is explicitly generated and loaded as JKS; the CI store and key passwords match. This is not a permanent personal release key.

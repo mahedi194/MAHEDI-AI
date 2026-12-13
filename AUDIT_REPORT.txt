@@ -60,3 +60,6 @@ platforms;android-35, and build-tools;35.0.0. It does not request the removed
 Validation: workflow contents and requested SDK package names inspected. The
 workflow has not been executed on GitHub after this change, so a successful APK
 build is NOT claimed.
+
+
+CI signing note: temporary release keystore is explicitly generated and loaded as JKS; the CI store and key passwords match. This is not a permanent personal release key.

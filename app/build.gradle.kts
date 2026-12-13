@@ -27,6 +27,7 @@ android {
                 !keyAliasValue.isNullOrBlank() && !keyPass.isNullOrBlank()
             ) {
                 storeFile = file(storePath)
+                storeType = "JKS"
                 storePassword = storePass
                 keyAlias = keyAliasValue
                 keyPassword = keyPass

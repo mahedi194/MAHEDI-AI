@@ -63,15 +63,19 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/tanu-signing"
           STORE="$RUNNER_TEMP/tanu-signing/mr-tk-ci-temporary.jks"
+          # Use an explicitly typed JKS keystore. Android Gradle Plugin reads
+          # this as JKS; matching passwords avoid provider-specific key recovery issues.
           STORE_PASS="$(openssl rand -hex 24)"
-          KEY_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$STORE_PASS"
           keytool -genkeypair -noprompt \
+            -storetype JKS \
             -keystore "$STORE" \
             -storepass "$STORE_PASS" \
             -keypass "$KEY_PASS" \
             -alias "mr-tk-auto-build" \
             -keyalg RSA -keysize 3072 -validity 3650 \
             -dname "CN=Mr TK, OU=CI Build, O=Mr TK, L=Dhaka, ST=Dhaka, C=BD"
+          keytool -list -v -storetype JKS -keystore "$STORE" -storepass "$STORE_PASS" -alias "mr-tk-auto-build" >/dev/null
           {
             echo "TANU_CI_KEYSTORE=$STORE"
             echo "TANU_CI_STORE_PASSWORD=$STORE_PASS"

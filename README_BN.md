@@ -78,3 +78,6 @@ step-এ `sdkmanager --install` দিয়ে প্রতিটি package আ�
 এই পরিবর্তন SDK package installation-এর আগের workflow error ঠিক করার জন্য।
 GitHub Actions-এ সম্পূর্ণ Gradle build এবং APK generation এখনো আলাদাভাবে সফল
 হতে হবে; এই ZIP তৈরির পরিবেশে remote GitHub runner চালিয়ে পরীক্ষা করা হয়নি।
+
+
+CI signing note: temporary release keystore is explicitly generated and loaded as JKS; the CI store and key passwords match. This is not a permanent personal release key.
