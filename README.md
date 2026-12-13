@@ -68,3 +68,8 @@ The workflow explicitly installs `platform-tools`, `platforms;android-35`, and
 `build-tools;35.0.0`. It avoids the obsolete SDK `tools` package that caused
 `setup-android` to fail in older workflow configuration. Push this updated
 project and rerun the GitHub Actions workflow.
+
+
+## Android SDK package installation
+
+The workflow initializes Android command-line tools first, then installs `platform-tools`, `platforms;android-35`, and `build-tools;35.0.0` in a separate Bash step using individually quoted `sdkmanager --install` arguments. This avoids passing a multiline package list through the action's space-delimited `packages` input and protects package IDs containing semicolons. A successful SDK setup does not itself prove that Kotlin compilation or APK generation succeeds; those are validated by the later Gradle steps.

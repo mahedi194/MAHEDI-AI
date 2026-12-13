@@ -66,10 +66,15 @@ CI environment ছাড়া local Release build unsigned হতে পারে,
 ZIP-এর ফাইল কাঠামো, Gradle configuration, workflow এবং source preservation পরীক্ষা করা হয়েছে। এই execution environment-এ Gradle/Android SDK build চালানোর ব্যবস্থা ছিল না। তাই এখানে Kotlin compilation বা APK build বাস্তবে চালিয়ে যাচাই করা হয়নি। GitHub Actions-এ প্রথম build-ই হবে প্রকৃত build validation।
 
 
-## SDK Setup Error: `Failed to find package 'tools'`
+## SDK Setup Error: `Failed to find package ...`
 
-যদি GitHub Actions-এর `Set up Android SDK` ধাপে `Failed to find package 'tools'`
-দেখায়, এই ZIP-এর আপডেটেড workflow ব্যবহার করো। পুরোনো `tools` SDK package আর
-বর্তমান repository-তে নেই। Workflow এখন `platform-tools`, `platforms;android-35`
-এবং `build-tools;35.0.0` ইনস্টল করে। GitHub-এ আপডেটেড ফাইলগুলো push করার পর
-Actions আবার চালাও।
+GitHub Actions-এর SDK setup-এ package list multiline দিলে `setup-android` action-এর
+space-delimited input-এর সঙ্গে newline মিশে ভুল package argument তৈরি হতে পারে।
+নতুন workflow-তে action দিয়ে শুধু command-line tools সেটআপ হয়; এরপর আলাদা Bash
+step-এ `sdkmanager --install` দিয়ে প্রতিটি package আলাদা quoted argument হিসেবে
+ইনস্টল হয়। এতে `platforms;android-35`-এর semicolon-ও shell command separator
+হিসেবে ভুলভাবে ব্যাখ্যা হয় না।
+
+এই পরিবর্তন SDK package installation-এর আগের workflow error ঠিক করার জন্য।
+GitHub Actions-এ সম্পূর্ণ Gradle build এবং APK generation এখনো আলাদাভাবে সফল
+হতে হবে; এই ZIP তৈরির পরিবেশে remote GitHub runner চালিয়ে পরীক্ষা করা হয়নি।

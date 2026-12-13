@@ -23,15 +23,26 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
         with:
-          # Do not request the obsolete SDK package "tools". It was removed
-          # from current Android SDK repositories and makes sdkmanager fail.
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+          # Install no extra packages through this action's space-delimited
+          # input. SDK packages are installed explicitly in the next step.
+          packages: ''
+          accept-android-sdk-licenses: 'true'
+          log-accepted-android-sdk-licenses: 'false'
+
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Android SDK root: ${ANDROID_HOME:-${ANDROID_SDK_ROOT:-not-set}}"
+          command -v sdkmanager
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+          sdkmanager --list_installed
 
       - name: Set up Gradle and cache
         uses: gradle/actions/setup-gradle@v4
